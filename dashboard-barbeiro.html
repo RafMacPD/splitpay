@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Painel | SplitPay</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .dashboard-header {
+            padding: 24px 0;
+            border-bottom: 1px solid var(--glass-border);
+            background: var(--bg-surface);
+        }
+
+        .dashboard-header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, rgba(108, 92, 231, 0.2), rgba(244, 208, 63, 0.1));
+            border: 1px solid var(--primary);
+            padding: 40px;
+            border-radius: 24px;
+            text-align: center;
+            margin: 40px 0;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .balance-label {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .balance-value {
+            font-size: 4rem;
+            font-family: var(--font-heading);
+            font-weight: 800;
+            color: var(--accent);
+            margin-bottom: 32px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-family: var(--font-heading);
+            font-weight: 700;
+        }
+
+        .history-section {
+            background: var(--glass-bg);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+        }
+
+        .history-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .transaction-row {
+            padding: 16px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .transaction-row:last-child {
+            border-bottom: none;
+        }
+
+        .tx-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .tx-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .tx-icon.income {
+            background: rgba(0, 184, 148, 0.2);
+            color: var(--success);
+        }
+
+        .tx-icon.outcome {
+            background: rgba(214, 48, 49, 0.2);
+            color: var(--danger);
+        }
+
+        .tx-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tx-value.income { color: var(--success); }
+        .tx-value.outcome { color: var(--text-main); }
+    </style>
+</head>
+<body>
+
+    <header class="dashboard-header">
+        <div class="container">
+            <div class="logo">
+                <span class="logo-icon">✂️</span> SplitPay
+            </div>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <span id="barbeiroNome" style="font-weight: 500;">Olá, Barbeiro</span>
+                <button class="btn btn-outline" id="btnLogout" style="padding: 8px 16px;">Sair</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container" style="padding-bottom: 60px;">
+        <!-- Balance Area -->
+        <div class="balance-card">
+            <div class="balance-label">Saldo Disponível</div>
+            <div class="balance-value">R$ <span id="saldoAtual">0,00</span></div>
+            <button class="btn btn-primary" id="btnAbrirSaque" style="font-size: 1.2rem; padding: 16px 40px; border-radius: 30px;">
+                Solicitar Saque
+            </button>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="card glass-panel stat-card">
+                <span class="text-muted">Total Recebido (Mês)</span>
+                <span class="stat-value text-gradient" id="totalRecebido">R$ 0,00</span>
+            </div>
+            <div class="card glass-panel stat-card">
+                <span class="text-muted">Total Sacado</span>
+                <span class="stat-value" id="totalSacado">R$ 0,00</span>
+            </div>
+            <div class="card glass-panel stat-card">
+                <span class="text-muted">Último Saque</span>
+                <span class="stat-value" style="font-size: 1.2rem; color: var(--text-main); margin-top: auto;" id="dataUltimoSaque">-</span>
+            </div>
+        </div>
+
+        <!-- History -->
+        <div class="history-section">
+            <div class="history-header">
+                <h3>Histórico de Movimentações</h3>
+            </div>
+            <div id="historicoList">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal de Saque -->
+    <div class="modal-overlay" id="saqueModal">
+        <div class="card glass-panel modal-content">
+            <h2 style="margin-bottom: 8px;">Solicitar Saque</h2>
+            <p class="text-muted" style="margin-bottom: 24px;">O valor será transferido para sua conta bancária cadastrada (PIX).</p>
+            
+            <form id="saqueForm">
+                <div id="saqueError" style="color: var(--danger); font-size: 0.9rem; margin-bottom: 16px; display: none;"></div>
+                
+                <div class="form-group">
+                    <label>Valor do Saque (R$)</label>
+                    <input type="number" class="input" id="valorSaque" step="0.01" min="1" required placeholder="0.00">
+                    <small class="text-muted" style="display: block; margin-top: 8px;">Disponível: R$ <span id="saldoModal">0,00</span></small>
+                </div>
+                
+                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                    <button type="button" class="btn btn-outline" id="btnCancelarSaque" style="flex: 1;">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Success Feedback -->
+    <div class="success-overlay" id="successSaqueOverlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-base); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2000; opacity: 0; visibility: hidden; transition: all 0.3s;">
+        <div class="success-icon" style="font-size: 5rem; color: var(--success); margin-bottom: 24px; transform: scale(0.5); transition: transform 0.5s;">✓</div>
+        <h2>Saque Solicitado!</h2>
+        <p class="text-muted" style="margin-top: 8px;">O valor está a caminho da sua conta.</p>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/barbeiro.js"></script>
+</body>
+</html>

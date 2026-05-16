@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | SplitPay</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            background: var(--glass-bg);
+            border-right: 1px solid var(--glass-border);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-info {
+            margin-bottom: 32px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .user-info h2 {
+            font-size: 1.2rem;
+            margin-bottom: 4px;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            margin-top: 16px;
+        }
+
+        .history-item {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-item-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-content {
+            padding: 40px;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .step-title {
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .step-number {
+            background: var(--primary);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .barbeiro-card {
+            text-align: center;
+            padding: 24px 16px;
+        }
+
+        .avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--secondary);
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .servico-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .servico-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Checkbox customizado */
+        .custom-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--text-muted);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .servico-card.selected .custom-checkbox {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .servico-card.selected .custom-checkbox::after {
+            content: '✓';
+            color: white;
+            font-weight: bold;
+        }
+
+        .checkout-panel {
+            background: rgba(108, 92, 231, 0.1);
+            border: 1px solid var(--primary);
+            padding: 24px;
+            border-radius: 16px;
+            margin-top: 24px;
+            display: none; /* Shown when services are selected */
+        }
+
+        .checkout-panel.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .total-display {
+            font-size: 2.5rem;
+            font-family: var(--font-heading);
+            font-weight: 800;
+            color: var(--accent);
+            margin: 16px 0;
+        }
+
+        /* Success Animation */
+        .success-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-base);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .success-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .success-icon {
+            font-size: 5rem;
+            color: var(--success);
+            margin-bottom: 24px;
+            transform: scale(0.5);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .success-overlay.active .success-icon {
+            transform: scale(1);
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-layout { grid-template-columns: 1fr; }
+            .sidebar { display: none; /* Simple mobile approach for prototype */ }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo" style="margin-bottom: 40px;">
+                <span class="logo-icon">✂️</span> SplitPay
+            </div>
+            
+            <div class="user-info">
+                <h2 id="barbeariaNome">Barbearia</h2>
+                <p class="text-muted" style="font-size: 0.9rem;">Painel de Pagamentos</p>
+                <button class="btn btn-outline" id="btnLogout" style="margin-top: 16px; width: 100%; padding: 8px;">Sair</button>
+            </div>
+
+            <h3 style="font-size: 1rem; margin-bottom: 12px; color: var(--text-muted);">Últimas Transações</h3>
+            <div class="history-list" id="historyList">
+                <!-- Populated by JS -->
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header style="margin-bottom: 40px; display: flex; justify-content: space-between; align-items: center;">
+                <h1>Novo Pagamento</h1>
+                <div id="dateDisplay" class="text-muted"></div>
+            </header>
+
+            <!-- Step 1: Barbeiro -->
+            <div class="step-title">
+                <div class="step-number">1</div>
+                <h2>Quem atendeu?</h2>
+            </div>
+            <div class="grid-cards" id="barbeirosGrid">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Step 2: Serviços -->
+            <div class="step-title" style="opacity: 0.5; transition: opacity 0.3s;" id="step2Title">
+                <div class="step-number">2</div>
+                <h2>Quais serviços?</h2>
+            </div>
+            <div class="grid-cards" id="servicosGrid" style="pointer-events: none; opacity: 0.5; transition: opacity 0.3s;">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Step 3: Checkout -->
+            <div class="checkout-panel" id="checkoutPanel">
+                <h3 class="text-muted">Total a cobrar</h3>
+                <div class="total-display">R$ <span id="totalValue">0,00</span></div>
+                <p style="margin-bottom: 24px;">Pagamento será gerado em nome de: <strong id="checkoutBarbeiroName" class="text-accent">Nenhum</strong></p>
+                
+                <button class="btn btn-primary btn-block" id="btnProcessar" style="font-size: 1.2rem; padding: 16px;">
+                    Processar Pagamento (Cartão)
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Success Feedback -->
+    <div class="success-overlay" id="successOverlay">
+        <div class="success-icon">✓</div>
+        <h2>Pagamento Aprovado!</h2>
+        <p class="text-muted" style="margin-top: 8px;">O valor foi creditado para o barbeiro.</p>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/barbearia.js"></script>
+</body>
+</html>
